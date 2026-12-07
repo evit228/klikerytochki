@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🦆 Утиный Кликер (Финал)</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        
+        body {
+            background: linear-gradient(135deg, #89f7fe, #66a6ff);
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh; 
+            padding: 20px 0;
+            overflow-y: auto;
+            transition: background 1s;
+        }
+
+        h1 { color: #fff; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); margin-bottom: 10px; font-size: 24px; }
+
+        .score-container {
+            background: rgba(255,255,255,0.8);
+            padding: 10px 25px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            margin-bottom: 15px;
+            position: relative;
+        }
+        .score { font-size: 32px; font-weight: bold; color: #e67e22; }
+        .score-label { font-size: 14px; color: #666; }
+        .per-second { font-size: 14px; color: #27ae60; font-weight: bold; margin-top: 3px; }
+        
+        .prestige-badge {
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            color: #fff;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 15px;
+            box-shadow: 0 3px 10px rgba(255, 165, 0, 0.4);
+            display: none;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .duck-container {
+            font-size: 100px;
+            cursor: pointer;
+            transition: transform 0.1s;
+            filter: drop-shadow(5px 5px 10px rgba(0,0,0,0.2));
+            position: relative;
+            margin-bottom: 20px;
+            touch-action: none; /* Блокируем зум и скролл при клике */
+        }
+        .duck-container:active { transform: scale(0.9); }
+        
+        .floating-text {
+            position: absolute;
+            color: #fff;
+            font-size: 30px;
+            font-weight: bold;
+            text-shadow: 2px 2px 0 #e67e22;
+            pointer-events: none;
+            animation: floatUp 0.8s ease-out forwards;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-100px) scale(1.5); opacity: 0; }
+        }
+
+        .shop {
+            width: 90%;
+            max-width: 450px;
+            background: rgba(255,255,255,0.9);
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+        .shop-title { text-align: center; font-weight: bold; color: #333; margin-bottom: 10px; }
+        
+        .upgrade-btn {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            padding: 8px 12px;
+            margin-bottom: 6px;
+            background: #fff;
+            border: 2px solid #ffb347;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-family: inherit;
+        }
+        .upgrade-btn:hover:not(:disabled) { background: #ffe0b2; transform: scale(1.02); }
+        .upgrade-btn:disabled { opacity: 0.5; cursor: not-allowed; border-color: #ccc; }
+        
+        .upgrade-name { font-weight: bold; color: #333; text-align: left; font-size: 14px; }
+        .upgrade-desc { font-size: 11px; color: #666; }
+        .upgrade-cost { font-weight: bold; color: #e67e22; white-space: nowrap; font-size: 13px; }
+
+        .controls { display: flex; gap: 10px; width: 90%; max-width: 400px; }
+        
+        .reset-btn {
+            flex: 1;
+            padding: 8px;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: 0.2s;
+        }
+        .reset-btn:hover { background: #e74c3c; }
+
+        .prestige-btn {
+            flex: 1;
+            padding: 8px;
+            background: linear-gradient(45deg, #f1c40f, #f39c12);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: 0.2s;
+            box-shadow: 0 3px 10px rgba(243, 156, 18, 0.4);
+            display: none;
+        }
+        .prestige-btn:hover { background: linear-gradient(45deg, #f39c12, #e67e22); transform: scale(1.02); }
+
+        .next-prestige {
+            font-size: 12px;
+            color: #fff;
+            margin-top: -10px;
+            margin-bottom: 15px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+            background: rgba(0,0,0,0.2);
+            padding: 3px 10px;
+            border-radius: 10px;
+        }
+
+        /* Стиль для финала */
+        .final-screen {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            text-align: center;
+            padding: 20px;
+        }
+        .final-screen h2 { font-size: 40px; color: #FFD700; margin-bottom: 20px; text-shadow: 0 0 20px #FFD700; }
+        .final-screen p { font-size: 20px; color: #fff; margin-bottom: 10px; }
+        .final-duck { font-size: 150px; margin-bottom: 20px; animation: pulse 2s infinite; }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🦆 Утиный Кликер</h1>
+
+    <div class="prestige-badge" id="prestigeBadge">✨ Золотые пёрышки: 0 (x1 клик)</div>
+    <div class="next-prestige" id="nextPrestige">Следующее пёрышко: 10.00K</div>
+
+    <div class="score-container">
+        <div class="score" id="scoreDisplay">0</div>
+        <div class="score-label">кряков</div>
+        <div class="per-second" id="perSecondDisplay"></div>
+    </div>
+
+    <div class="duck-container" id="duckBtn">
+        🦆
+    </div>
+
+    <div class="shop">
+        <div class="shop-title">🏪 Магазин улучшений</div>
+        <div id="shopList"></div>
+    </div>
+
+    <div class="controls">
+        <button class="prestige-btn" id="prestigeBtn">✨ Переродиться</button>
+        <button class="reset-btn" id="resetBtn">🔄 Сброс</button>
+    </div>
+
+    <!-- Секретный финал -->
+    <div class="final-screen" id="finalScreen">
+        <h2>🏆 ТЫ СТАЛ БОГОМ УТОК! 🏆</h2>
+        <div class="final-duck">👑🦆👑</div>
+        <p>Ты собрал 1 000 000 000 000 000 000 000 000 000 кряков!</p>
+        <p>Твоя утка стала правителем вселенной.</p>
+        <button class="reset-btn" style="width: 200px; margin-top: 30px;" onclick="location.reload()">Вернуться в реальность</button>
+    </div>
+
+    <script>
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new AudioContext();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playQuack() {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.15);
+        }
+
+        let state = {
+            score: 0,
+            totalClicks: 0,
+            prestigeCount: 0,
+            upgrades: {
+                clickPower: { level: 0, cost: 10, name: '💪 Сильные лапки', desc: '+1 за клик', baseCost: 10, multiplier: 1.5 },
+                autoDuck: { level: 0, cost: 25, name: '🐣 Утёнок-помощник', desc: '+0.5 кряка/сек', baseCost: 25, multiplier: 1.6 },
+                farm: { level: 0, cost: 100, name: '🏡 Утиная ферма', desc: '+3 кряка/сек', baseCost: 100, multiplier: 1.7 },
+                factory: { level: 0, cost: 500, name: '🏭 Утиная фабрика', desc: '+15 кряков/сек', baseCost: 500, multiplier: 1.8 },
+                space: { level: 0, cost: 2500, name: '🚀 Космические утки', desc: '+100 кряков/сек', baseCost: 2500, multiplier: 1.9 },
+                incubator: { level: 0, cost: 15000, name: '🥚 Инкубатор', desc: '+500 кряков/сек', baseCost: 15000, multiplier: 2.0 },
+                portal: { level: 0, cost: 80000, name: '🌌 Утиный портал', desc: '+3000 кряков/сек', baseCost: 80000, multiplier: 2.1 },
+                alien: { level: 0, cost: 400000, name: '👽 Утка-пришелец', desc: '+15000 кряков/сек', baseCost: 400000, multiplier: 2.2 },
+                diamond: { level: 0, cost: 200000, name: '💎 Алмазный клюв', desc: '+5 к клику', baseCost: 200000, multiplier: 2.0 },
+                gene: { level: 0, cost: 50000, name: '🧬 Генная модификация', desc: '+10% ко ВСЕМ кликам', baseCost: 50000, multiplier: 2.5 }
+            }
+        };
+
+        const saved = localStorage.getItem('duckClickerHardcoreSave');
+        if (saved) {
+            try { 
+                const parsed = JSON.parse(saved);
+                state.score = parsed.score || 0;
+                state.totalClicks = parsed.totalClicks || 0;
+                state.prestigeCount = parsed.prestigeCount || 0;
+                if (parsed.upgrades) {
+                    for (let key in parsed.upgrades) {
+                        if (state.upgrades[key]) state.upgrades[key].level = parsed.upgrades[key].level;
+                    }
+                }
+            } catch(e) {}
+        }
+
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const perSecondDisplay = document.getElementById('perSecondDisplay');
+        const duckBtn = document.getElementById('duckBtn');
+        const shopList = document.getElementById('shopList');
+        const resetBtn = document.getElementById('resetBtn');
+        const prestigeBtn = document.getElementById('prestigeBtn');
+        const prestigeBadge = document.getElementById('prestigeBadge');
+        const nextPrestigeEl = document.getElementById('nextPrestige');
+        const finalScreen = document.getElementById('finalScreen');
+
+        function formatNumber(num) {
+            if (num >= 1e27) return '1 Октиллион+';
+            if (num >= 1e24) return (num / 1e24).toFixed(2) + ' Septillion';
+            if (num >= 1e21) return (num / 1e21).toFixed(2) + ' Sextillion';
+            if (num >= 1e18) return (num / 1e18).toFixed(2) + ' Quintillion';
+            if (num >= 1e15) return (num / 1e15).toFixed(2) + ' Quadrillion';
+            if (num >= 1e12) return (num / 1e12).toFixed(2) + 'T';
+            if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
+            if (num >= 1e6) return (num / 1e6).toFixed(2) + 'M';
+            if (num >= 1e3) return (num / 1e3).toFixed(2) + 'K';
+            return Math.floor(num).toString();
+        }
+
+        function getPrestigeCost() {
+            let cost = 10000;
+            for (let i = 0; i < state.prestigeCount; i++) cost *= 10;
+            return cost;
+        }
+
+        function getPrestigeMultiplier() { return Math.pow(2, state.prestigeCount); }
+        function getGeneBonus() { return 1 + (state.upgrades.gene.level * 0.1); }
+
+        function getKPS() {
+            let kps = 0;
+            for (const key in state.upgrades) {
+                const up = state.upgrades[key];
+                if (key === 'clickPower' || key === 'diamond' || key === 'gene') continue;
+                let valuePerLevel = 0;
+                if (key === 'autoDuck') valuePerLevel = 0.5;
+                else if (key === 'farm') valuePerLevel = 3;
+                else if (key === 'factory') valuePerLevel = 15;
+                else if (key === 'space') valuePerLevel = 100;
+                else if (key === 'incubator') valuePerLevel = 500;
+                else if (key === 'portal') valuePerLevel = 3000;
+                else if (key === 'alien') valuePerLevel = 15000;
+                kps += up.level * valuePerLevel;
+            }
+            return kps * getPrestigeMultiplier() * getGeneBonus();
+        }
+
+        function getUpgradeCost(up) { return Math.floor(up.baseCost * Math.pow(up.multiplier, up.level)); }
+
+        function getClickPower() {
+            let baseClick = 1 + state.upgrades.clickPower.level;
+            let diamondBonus = state.upgrades.diamond.level * 5;
+            return (baseClick + diamondBonus) * getPrestigeMultiplier() * getGeneBonus();
+        }
+
+        let isFinalShown = false; // Защита от повторного показа финала
+
+        function updateUI() {
+            scoreDisplay.textContent = formatNumber(state.score);
+            const kps = getKPS();
+            if (kps > 0) perSecondDisplay.textContent = '🦆 ' + formatNumber(kps) + ' кряков/сек';
+            else perSecondDisplay.textContent = '';
+
+            if (state.prestigeCount > 0) {
+                prestigeBadge.style.display = 'inline-block';
+                prestigeBadge.textContent = `✨ Пёрышки: ${state.prestigeCount} (клик x${getPrestigeMultiplier()})`;
+            } else {
+                prestigeBadge.style.display = 'none';
+            }
+
+            const nextCost = getPrestigeCost();
+            nextPrestigeEl.textContent = `Следующее пёрышко: ${formatNumber(nextCost)}`;
+
+            for (const key in state.upgrades) {
+                const up = state.upgrades[key];
+                const btn = document.getElementById('up-' + key);
+                if (!btn) continue;
+                const cost = getUpgradeCost(up);
+                btn.querySelector('.upgrade-cost').textContent = '💰 ' + formatNumber(cost);
+                btn.querySelector('.upgrade-name').textContent = up.name + ' (ур. ' + up.level + ')';
+                btn.disabled = state.score < cost;
+            }
+
+            if (state.score >= nextCost) {
+                prestigeBtn.style.display = 'block';
+                prestigeBtn.textContent = `✨ Переродиться (нужно ${formatNumber(nextCost)})`;
+                prestigeBtn.disabled = false;
+            } else {
+                prestigeBtn.style.display = 'none';
+            }
+
+            // --- ПРОВЕРКА НА ФИНАЛ ---
+            if (state.score >= 1e27 && !isFinalShown) {
+                isFinalShown = true;
+                finalScreen.style.display = 'flex';
+                document.body.style.background = 'radial-gradient(circle, #000000, #2b1055)'; // Темный космос
+            }
+            
+            saveGame();
+        }
+
+        function createShop() {
+            shopList.innerHTML = '';
+            for (const key in state.upgrades) {
+                const up = state.upgrades[key];
+                const btn = document.createElement('button');
+                btn.className = 'upgrade-btn';
+                btn.id = 'up-' + key;
+                btn.innerHTML = `
+                    <div>
+                        <div class="upgrade-name">${up.name}</div>
+                        <div class="upgrade-desc">${up.desc}</div>
+                    </div>
+                    <div class="upgrade-cost">💰 0</div>
+                `;
+                btn.addEventListener('click', () => buyUpgrade(key));
+                shopList.appendChild(btn);
+            }
+        }
+
+        function buyUpgrade(key) {
+            const up = state.upgrades[key];
+            const cost = getUpgradeCost(up);
+            if (state.score >= cost) {
+                state.score -= cost;
+                up.level++;
+                updateUI();
+            }
+        }
+
+        // --- ЗАЩИТА ОТ МУЛЬТИТАЧА ---
+        let isTouching = false;
+
+        function handleDuckClick(e) {
+            // Если это тач-событие и палец уже нажат - игнорируем
+            if (e.type === 'touchstart') {
+                if (isTouching) return; // Если уже нажат один палец - блокируем второй
+                isTouching = true;
+            }
+            
+            if (e) e.preventDefault();
+            initAudio();
+            
+            const clickPower = getClickPower();
+            state.score += clickPower;
+            state.totalClicks++;
+            
+            playQuack();
+            
+            const clientX = e.clientX || (e.touches && e.touches[0] ? e.touches[0].clientX : window.innerWidth/2);
+            const clientY = e.clientY || (e.touches && e.touches[0] ? e.touches[0].clientY : window.innerHeight/2);
+            
+            createFloatingText(clientX, clientY, '+' + formatNumber(clickPower));
+            duckBtn.style.transform = 'scale(0.9)';
+            setTimeout(() => duckBtn.style.transform = 'scale(1)', 100);
+            updateUI();
+        }
+
+        // Отпускаем палец
+        function handleTouchEnd() {
+            isTouching = false;
+        }
+
+        duckBtn.addEventListener('mousedown', handleDuckClick);
+        duckBtn.addEventListener('touchstart', handleDuckClick, { passive: false });
+        duckBtn.addEventListener('touchend', handleTouchEnd);
+        duckBtn.addEventListener('touchcancel', handleTouchEnd);
+
+        function createFloatingText(x, y, text) {
+            const el = document.createElement('div');
+            el.className = 'floating-text';
+            el.textContent = text;
+            el.style.left = (x - 15) + 'px';
+            el.style.top = (y - 30) + 'px';
+            el.style.position = 'fixed';
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 800);
+        }
+
+        function saveGame() {
+            localStorage.setItem('duckClickerHardcoreSave', JSON.stringify(state));
+        }
+
+        setInterval(() => {
+            const kps = getKPS();
+            if (kps > 0) {
+                state.score += kps / 10;
+                updateUI();
+            }
+        }, 100);
+
+        prestigeBtn.addEventListener('click', () => {
+            const cost = getPrestigeCost();
+            if (state.score >= cost) {
+                if (confirm(`Переродиться?\n\nТы потеряешь ${formatNumber(state.score)} кряков и все улучшения, но получишь +1 Золотое пёрышко.`)) {
+                    state.prestigeCount++;
+                    state.score = 0;
+                    for (let key in state.upgrades) state.upgrades[key].level = 0;
+                    updateUI();
+                }
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            if (confirm('Точно сбросить ВЕСЬ прогресс?')) {
+                localStorage.removeItem('duckClickerHardcoreSave');
+                location.reload();
+            }
+        });
+
+        createShop();
+        updateUI();
+    </script>
+</body>
+</html>
